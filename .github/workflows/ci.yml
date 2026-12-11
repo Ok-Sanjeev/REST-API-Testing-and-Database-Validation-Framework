@@ -1,0 +1,67 @@
+name: REST API & PostgreSQL Validation CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  api-and-db-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: qa_ecommerce
+          POSTGRES_USER: qa_user
+          POSTGRES_PASSWORD: qa_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://qa_user:qa_password@localhost:5432/qa_ecommerce
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Pytest API & PostgreSQL Validation Suite
+        run: |
+          mkdir -p reports
+          pytest --html=reports/api_db_report.html --self-contained-html --junitxml=reports/junit.xml
+
+      - name: Run Postman Collection via Newman
+        run: |
+          npm install -g newman
+          python -m api_server.app &
+          SERVER_PID=$!
+          sleep 3
+          newman run postman/ecommerce_api_collection.json -e postman/environment.json
+          kill $SERVER_PID
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-db-test-reports
+          path: reports/
+          if-no-files-found: ignore

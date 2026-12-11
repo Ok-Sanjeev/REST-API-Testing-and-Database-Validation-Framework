@@ -1,0 +1,12 @@
+{
+  "id": "qa-api-env-001",
+  "name": "REST API QA Local",
+  "values": [
+    { "key": "base_url", "value": "http://127.0.0.1:5001", "type": "default", "enabled": true },
+    { "key": "auth_token", "value": "", "type": "secret", "enabled": true },
+    { "key": "test_email", "value": "postman_qa@example.com", "type": "default", "enabled": true },
+    { "key": "test_password", "value": "PostmanPass1!", "type": "secret", "enabled": true },
+    { "key": "created_product_id", "value": "", "type": "default", "enabled": true },
+    { "key": "created_order_id", "value": "", "type": "default", "enabled": true }
+  ]
+}
